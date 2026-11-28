@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>Regicide Boss Tracker</title>
+  <meta name="description" content="Contador de vida de los enemigos para el juego de cartas Regicide.">
+  <meta name="theme-color" content="#07080d">
+  <meta name="color-scheme" content="dark">
+
+  <!-- iOS: modo aplicación independiente -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Boss Tracker">
+  <meta name="format-detection" content="telephone=no">
+
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="app" class="app" data-mode="damage">
+
+    <!-- ============ CABECERA ============ -->
+    <header class="header">
+      <button class="icon-btn" id="btnSettings" aria-label="Ajustes">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+      </button>
+
+      <div class="brand">
+        <span class="brand-top">Regicide</span>
+        <span class="brand-sub">Boss Tracker</span>
+      </div>
+
+      <button class="progress-pill" id="btnProgress" aria-label="Progreso de la partida">
+        <span class="pill-count"><b id="enemyIndex">1</b>/12</span>
+        <span class="pips" id="pips"></span>
+      </button>
+    </header>
+
+    <!-- ============ JEFE ============ -->
+    <section class="boss" id="boss">
+      <div class="card-wrap">
+        <button class="boss-card" id="bossCard" aria-label="Cambiar palo">
+          <span class="corner tl"><b class="c-rank">J</b><i class="c-suit">♥</i></span>
+          <span class="corner br"><b class="c-rank">J</b><i class="c-suit">♥</i></span>
+          <span class="card-frame"></span>
+          <span class="card-emblem" id="cardEmblem"></span>
+          <span class="card-suit-big c-suit">♥</span>
+          <span class="card-stats">
+            <span><small>HP</small><b id="cardMax">20</b></span>
+            <span><small>ATQ</small><b id="cardAtk">10</b></span>
+          </span>
+          <span class="defeat-stamp">Derrotado</span>
+        </button>
+        <div class="suit-picker" id="suitPicker" hidden>
+          <button data-suit="hearts" class="red" aria-label="Corazones">♥</button>
+          <button data-suit="diamonds" class="red" aria-label="Diamantes">♦</button>
+          <button data-suit="clubs" aria-label="Tréboles">♣</button>
+          <button data-suit="spades" aria-label="Picas">♠</button>
+        </div>
+      </div>
+
+      <div class="boss-info">
+        <div class="boss-title">
+          <span class="boss-cat" id="bossCat">JACK</span>
+          <span class="boss-name" id="bossName">Jota de Corazones</span>
+        </div>
+
+        <div class="hp" id="hpBlock">
+          <span class="hp-now" id="hpNow">20</span>
+          <span class="hp-max">/ <b id="hpMax">20</b> HP</span>
+          <div class="floaters" id="floaters"></div>
+        </div>
+
+        <div class="hpbar" id="hpbar">
+          <div class="hpbar-ghost" id="hpGhost"></div>
+          <div class="hpbar-fill" id="hpFill"></div>
+          <div class="hpbar-ticks"></div>
+        </div>
+
+        <div class="boss-nav">
+          <button class="nav-btn" id="btnPrev" aria-label="Enemigo anterior">‹ Anterior</button>
+          <button class="nav-btn" id="btnNext" aria-label="Enemigo siguiente">Siguiente ›</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ ATAQUE ============ -->
+    <button class="attack" id="attackStrip" aria-label="Ataque del jefe. Pulsa para reducir">
+      <span class="atk-label">Ataque<br>del jefe</span>
+      <span class="atk-part"><small>Base</small><b id="atkBase">10</b></span>
+      <span class="atk-op">−</span>
+      <span class="atk-part shield"><small>Picas</small><b id="atkRed">0</b></span>
+      <span class="atk-op">=</span>
+      <span class="atk-eff"><small>Efectivo</small><b id="atkEff">10</b></span>
+    </button>
+
+    <!-- ============ CONTROLES ============ -->
+    <section class="controls" id="controls">
+
+      <div class="toolbar">
+        <div class="modes" role="tablist">
+          <button class="mode active" data-mode="damage" role="tab">⚔ Daño</button>
+          <button class="mode" data-mode="heal" role="tab">✚ Curar</button>
+          <button class="mode" data-mode="shield" role="tab">♠ Ataque</button>
+        </div>
+        <button class="undo-btn" id="btnUndo" aria-label="Deshacer">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5" /><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" /></svg>
+          <span>Deshacer</span>
+        </button>
+      </div>
+
+      <div class="entry">
+        <span class="entry-label" id="entryLabel">Daño</span>
+        <span class="entry-value" id="entryValue">0</span>
+        <span class="entry-preview" id="entryPreview"></span>
+      </div>
+
+      <div class="chips" id="chips"></div>
+
+      <div class="keypad" id="keypad">
+        <button class="key" data-key="1">1</button>
+        <button class="key" data-key="2">2</button>
+        <button class="key" data-key="3">3</button>
+        <button class="key apply" id="btnApply" data-key="apply">
+          <span class="apply-icon" id="applyIcon">⚔</span>
+          <span class="apply-text" id="applyText">Aplicar<br>daño</span>
+        </button>
+        <button class="key" data-key="4">4</button>
+        <button class="key" data-key="5">5</button>
+        <button class="key" data-key="6">6</button>
+        <button class="key" data-key="7">7</button>
+        <button class="key" data-key="8">8</button>
+        <button class="key" data-key="9">9</button>
+        <button class="key fn" data-key="clear">C</button>
+        <button class="key" data-key="0">0</button>
+        <button class="key fn" data-key="back" aria-label="Borrar">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5h11v14H9l-6-7z" /><path d="m12 9 5 6m0-6-5 6" /></svg>
+        </button>
+      </div>
+
+      <!-- Panel de enemigo derrotado -->
+      <div class="defeat-panel" id="defeatPanel" hidden>
+        <div class="defeat-burst"></div>
+        <p class="defeat-kicker" id="defeatKicker">Enemigo derrotado</p>
+        <h2 class="defeat-title" id="defeatTitle">¡Jota abatida!</h2>
+        <p class="defeat-note" id="defeatNote"></p>
+        <button class="big-btn" id="btnNextEnemy">
+          <span id="btnNextEnemyText">Siguiente enemigo</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>
+        </button>
+        <button class="ghost-btn" id="btnDefeatUndo">↶ Deshacer último golpe</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- ============ HOJA: PROGRESO ============ -->
+  <div class="sheet-backdrop" id="sheetBackdrop" hidden></div>
+
+  <section class="sheet" id="progressSheet" aria-label="Progreso" hidden>
+    <div class="sheet-grab"></div>
+    <h3 class="sheet-title">La corte enemiga</h3>
+    <p class="sheet-sub" id="progressSummary">0 de 12 derrotados</p>
+    <div class="court" id="court"></div>
+    <p class="sheet-hint">Pulsa una carta para ir a ese enemigo.</p>
+  </section>
+
+  <!-- ============ HOJA: AJUSTES ============ -->
+  <section class="sheet" id="settingsSheet" aria-label="Ajustes" hidden>
+    <div class="sheet-grab"></div>
+    <h3 class="sheet-title">Ajustes</h3>
+
+    <label class="setting">
+      <span>
+        <b>Permitir superar la vida máxima</b>
+        <small>Al curar, el HP podrá pasar del máximo.</small>
+      </span>
+      <input type="checkbox" id="optOverheal" class="switch">
+    </label>
+
+    <label class="setting">
+      <span>
+        <b>Mantener la pantalla encendida</b>
+        <small>Evita que el iPhone se bloquee durante la partida.</small>
+      </span>
+      <input type="checkbox" id="optWake" class="switch">
+    </label>
+
+    <div class="setting-actions">
+      <button class="ghost-btn" id="btnResetEnemy">Reiniciar enemigo actual</button>
+      <button class="danger-btn" id="btnNewGame">Nueva partida</button>
+    </div>
+
+    <p class="sheet-foot">Regicide Boss Tracker · v1.0 · Funciona sin conexión.<br>App no oficial creada por fans.</p>
+  </section>
+
+  <!-- ============ DIÁLOGO DE CONFIRMACIÓN ============ -->
+  <div class="dialog-backdrop" id="dialog" hidden>
+    <div class="dialog" role="alertdialog" aria-modal="true">
+      <h3 id="dialogTitle">¿Seguro?</h3>
+      <p id="dialogText"></p>
+      <div class="dialog-actions">
+        <button class="ghost-btn" id="dialogCancel">Cancelar</button>
+        <button class="big-btn small" id="dialogOk">Aceptar</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" hidden></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
